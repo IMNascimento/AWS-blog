@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: blogcrud-db
+    command:
+      - "postgres"
+      - "-c"
+      - "lc_messages=C"
+      - "-c"
+      - "client_encoding=UTF8"
+    environment:
+      POSTGRES_DB: blogcrud
+      POSTGRES_USER: blogcrud
+      POSTGRES_PASSWORD: blogcrud
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      LC_ALL: C
+      LANG: C
+      LC_MESSAGES: C
+      PGCLIENTENCODING: UTF8
+    ports:
+      - "5433:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./scripts/init-pg-hba.sh:/docker-entrypoint-initdb.d/init-pg-hba.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blogcrud -d blogcrud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:

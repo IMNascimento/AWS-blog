@@ -1,0 +1,30 @@
+[project]
+name = "cronos-blog-crud"
+version = "0.1.0"
+description = "CRUD Blog (Post) com FastAPI + Peewee + PostgreSQL em Hexagonal + DDD"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-select = ["I", "UP"]
+fix = true
+exclude = ["dist", "build", "node_modules", ".venv", "venv"]
+
+[tool.mypy]
+python_version = "3.12"
+# Aponta para onde está seu código "src/" (layout src)
+mypy_path = "src"
+# Faz o mypy usar o interpretador da sua venv para resolver imports
+python_executable = "venv/Scripts/python.exe"
+# NÃO escaneie a venv (nem .venv) — regex em TOML com aspas simples, sem precisar escapar
+exclude = '(venv|\.venv|build|dist|node_modules)'
+# Regras mais amigáveis enquanto você organiza tipos
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unused_configs = true
+strict_optional = true
+no_implicit_optional = true
+check_untyped_defs = true
+# Evita barulho de libs sem stubs (peewee, etc.). Remova por módulo depois se quiser.
+ignore_missing_imports = true
