@@ -1,0 +1,79 @@
+name: Deploy to AWS Lambda (Serverless)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+      SLS_STAGE: ${{ secrets.SLS_STAGE }}
+      # Se NÃO usar Secrets Manager p/ DB, injete envs:
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_USER: ${{ secrets.DB_USER }}
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      # Se usar Secrets Manager:
+      DB_SECRET_ARN: ${{ secrets.DB_SECRET_ARN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (Serverless CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Serverless
+        run: npm i -g serverless@3
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ secrets.AWS_REGION }}
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            pip-${{ runner.os }}-
+
+      - name: Install Python deps (for tests/lint/migrations)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # (Opcional) Rodar testes/lint
+      # - name: Run tests
+      #   run: pytest -q
+
+      - name: Serverless Deploy
+        run: |
+          serverless deploy --stage "${SLS_STAGE}"
+
+      # (Opcional) Rodar Alembic migrations
+      # Exige secrets.DATABASE_URL no formato postgresql+psycopg://user:pass@host:5432/db
+      - name: Run Alembic migrations
+        if: ${{ env.SLS_STAGE == 'prod' || env.SLS_STAGE == 'dev' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -n "${DATABASE_URL}" ]; then
+            alembic upgrade head
+          else
+            echo "DATABASE_URL not set; skipping migrations."
+          fi
